@@ -1901,7 +1901,8 @@ function valoresLista(ss, encabezado) {
 // - 2C Extra bonus pedidos: Inc pedido (PRECIOS) del modelo PEDIDO × precio CE sin IVA del modelo
 //   base de la familia del pedido (MODELO_BASE_FAMILIA: Cronos = NC1, Titano = DT1...), que es como
 //   liquida Fiat; en los meses de MESES_2C_MODELO_PEDIDO, CE sin IVA del propio modelo pedido. Solo si se
-//   cumplió patentamientos. Excluye Cronos 90/10 (B90) en el rango de RANGO_B90.
+//   cumplió patentamientos; en los meses de MESES_2C_80_PEDIDOS, solo si los netos llegan al 80% del
+//   objetivo de pedidos (no se pregunta patentamientos). Excluye Cronos 90/10 (B90) en el rango de RANGO_B90.
 // - Adelanto de margen: precio público SIN IVA del modelo PEDIDO × 14% × 60%. Cruce con las
 //   entregas (hoja SGA del archivo de entregas): si el REU (Fecha Ingreso de SGA) es del mismo mes,
 //   Fiat no adelanta (paga el 100% del margen con la entrega). Tampoco adelanta las operaciones de
@@ -1932,6 +1933,10 @@ const FAMILIAS_IVA_REDUCIDO = ['FIORINO', 'STRADA', 'TORO', 'TITANO'];
 // de la familia). Octubre 2026 (señal 1606), noviembre 2026 (señal 1616) y diciembre 2026 (señal 1625): "por el
 // modelo solicitado en cada pedido aceptado".
 const MESES_2C_MODELO_PEDIDO = ['OCTUBRE 26', 'NOVIEMBRE 26', 'DICIEMBRE 26'];
+// Meses en que el 2C exige el 80% del objetivo de pedidos (en lugar del 100% de patentamientos).
+// Noviembre 2026 (señal 1616) y diciembre 2026 (señal 1625).
+const MESES_2C_80_PEDIDOS = ['NOVIEMBRE 26', 'DICIEMBRE 26'];
+const PCT_OBJETIVO_2C = 0.8;
 // Modelo de ahorro de referencia de cada familia: el 2C se paga a su precio CE sin IVA.
 // Verificado con la liquidación de Fiat de septiembre 2026 (Cronos, Titano, Toro, Fiorino) y con el
 // archivo de agosto (Strada, Fastback, Pulse, Argo). Si la familia no está, se usa el modelo de ahorro.
@@ -1969,7 +1974,7 @@ const ENC_DETALLE = ['Mes', 'Acto', 'Solicitud', 'Grupo', 'Orden', 'Apellido, No
   'Precio CE s/IVA (modelo base)', '% 2C (Inc pedido)', '2C Extra bonus', 'REU (Fecha ingreso SGA)',
   'Fecha entrega (SGA)', '% adelanto (14% × 60%)', 'Adelanto margen', '$ descuento', 'Nota'];
 const ENC_RESUMEN = ['Mes', 'Categoría', 'Objetivo', 'Netos', '% cumpl.', 'Adicionales', 'Suscripciones',
-  'Patentamientos', '% 2A', '% 2B', 'CE s/IVA NC1', '2A Bonus cumplimiento', '2B Pedidos adicionales',
+  'Condición 2C', '% 2A', '% 2B', 'CE s/IVA NC1', '2A Bonus cumplimiento', '2B Pedidos adicionales',
   '2C Extra bonus', 'Total incentivos', 'Descuentos', 'Total - descuentos', 'Adelanto margen',
   'Pedidos con adelanto', 'Unidades con REU', 'Margen por entrega (40%)', 'Generado', 'Avisos'];
 
@@ -2011,7 +2016,8 @@ function generarInforme() {
   const suscripciones = ui.alert('Generar informe de incentivos',
     `¿Se cumplió el 100% del objetivo de SUSCRIPCIONES en ${mes}?\n(Si no, el bonus 2A va en $0.)`,
     ui.ButtonSet.YES_NO) === ui.Button.YES;
-  const patentamientos = ui.alert('Generar informe de incentivos',
+  // El 2C se mide con el 80% del objetivo de pedidos en los meses de MESES_2C_80_PEDIDOS.
+  const patentamientos = MESES_2C_80_PEDIDOS.indexOf(mes) >= 0 ? null : ui.alert('Generar informe de incentivos',
     `¿Se cumplió el 100% del objetivo de PATENTAMIENTOS en ${mes}?\n(Si no, el extra bonus 2C va en $0.)`,
     ui.ButtonSet.YES_NO) === ui.Button.YES;
 
@@ -2073,6 +2079,16 @@ function calcularIncentivos(ss, mes, suscripciones, patentamientos) {
   const cumplePedidos = objetivo > 0 && totalNetos >= objetivo;
   const pct2A = cumplePedidos && suscripciones ? pctCategoria(/CUMPLIMIENTO/) : 0;
   const pct2B = cumplePedidos ? pctCategoria(/ADICIONALES/) : 0;
+  // Condición del 2C: 80% del objetivo de pedidos (MESES_2C_80_PEDIDOS) o 100% de patentamientos.
+  const por80 = MESES_2C_80_PEDIDOS.indexOf(mes) >= 0;
+  const minimo2C = Math.ceil(objetivo * PCT_OBJETIVO_2C - 1e-9);
+  const cumple2C = por80 ? objetivo > 0 && totalNetos >= minimo2C : !!patentamientos;
+  const condicion2C = por80
+    ? `${cumple2C ? 'Sí' : 'No'} (80% pedidos: ${totalNetos} de ${objetivo ? minimo2C : '—'})`
+    : (cumple2C ? 'Sí' : 'No');
+  if (por80 && objetivo && !cumple2C) {
+    avisos.push(`Netos ${totalNetos}: no llegan al 80% del objetivo (${minimo2C} de ${objetivo}), el 2C va en $0.`);
+  }
   if (ajustes.length) {
     avisos.push(`Hay ${ajustes.length} ajuste(s) de ${mes} en AJUSTES: suman a los netos pero no al detalle ` +
       '(no tienen cliente ni modelo pedido).');
@@ -2105,7 +2121,7 @@ function calcularIncentivos(ss, mes, suscripciones, patentamientos) {
     const grupo = num(f[c('Grupo')]);
     const b90 = /CRONOS/i.test(fam) && /^\s*90\s*\/\s*10/.test(concepto) && grupo >= rangoB90[0] &&
       grupo <= rangoB90[1];
-    const pct2C = !patentamientos || b90 ? 0 : num(pp.inc);
+    const pct2C = !cumple2C || b90 ? 0 : num(pp.inc);
     const conc = String(f[c('Concesionario')]).trim();
     const otroCE = conc !== '' && conc.toUpperCase() !== CONCESIONARIO_PROPIO;
     const ent = sga[claveGrupoOrden(f[c('Grupo')], f[c('Orden')])] || {};
@@ -2141,7 +2157,7 @@ function calcularIncentivos(ss, mes, suscripciones, patentamientos) {
   const adicionales = cumplePedidos ? totalNetos - objetivo : 0;
   const ceNC1 = num((precio.NC1 || {}).ceSin);
   return {
-    mes, categoria, objetivo, totalNetos, cumplePedidos, suscripciones, patentamientos, pct2A, pct2B,
+    mes, categoria, objetivo, totalNetos, cumplePedidos, suscripciones, condicion2C, pct2A, pct2B,
     adicionales, ceNC1, filas, entregas, avisos,
   };
 }
@@ -2336,6 +2352,9 @@ function abrirArchivoInforme(props) {
  * Hoja del informe con su encabezado. Si el encabezado cambió (columnas nuevas), los meses ya generados se
  * conservan acomodándolos por nombre de columna; si es el formato viejo (sin columna Mes), se rehace vacía.
  */
+// Encabezados renombrados: al reacomodar las columnas, el dato se toma de la columna con el nombre viejo.
+const ALIAS_ENCABEZADO = { 'Condición 2C': 'Patentamientos' };
+
 function hojaInforme(inf, nombre, fila, enc) {
   let sh = inf.getSheetByName(nombre);
   if (!sh) sh = inf.insertSheet(nombre);
@@ -2346,7 +2365,10 @@ function hojaInforme(inf, nombre, fila, enc) {
   if (/^Mes/.test(actual[0] || '') && sh.getLastRow() > fila) {
     datos = sh.getRange(fila + 1, 1, sh.getLastRow() - fila, ancho).getValues()
       .filter((f) => String(f[0]).trim() !== '')
-      .map((f) => enc.map((h) => (actual.indexOf(h) >= 0 ? f[actual.indexOf(h)] : '')));
+      .map((f) => enc.map((h) => {
+        const i = actual.indexOf(h) >= 0 ? actual.indexOf(h) : actual.indexOf(ALIAS_ENCABEZADO[h] || '');
+        return i >= 0 ? f[i] : '';
+      }));
   }
   sh.clear();
   sh.getRange(fila, 1, 1, enc.length).setValues([enc]).setFontWeight('bold').setBackground(COLOR_ENCABEZADO)
@@ -2441,7 +2463,7 @@ function escribirInforme(inf, d) {
     'en Detalle, por unidad entregada en Entregas; el resumen de un mes, con el detalle por familia, en "Por período".').setFontSize(9).setFontColor('#666666');
   const siNo = (b) => (b ? 'Sí' : 'No');
   const filaMes = [d.mes, d.categoria || '—', d.objetivo || '', d.totalNetos, '', d.adicionales, siNo(d.suscripciones),
-    siNo(d.patentamientos), d.pct2A, d.pct2B, d.ceNC1, '', '', '', '', '', '', '', '', '', '',
+    d.condicion2C, d.pct2A, d.pct2B, d.ceNC1, '', '', '', '', '', '', '', '', '', '',
     Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'), d.avisos.join(' • ')];
   const meses = filasSinMes(res, 3, ENC_RESUMEN.length, d.mes).concat([filaMes])
     .sort((a, b) => ordenMesInforme(textoMes(a[0])) - ordenMesInforme(textoMes(b[0])));
@@ -2507,7 +2529,8 @@ function escribirInforme(inf, d) {
     ['% cumplimiento pedidos', `=IFERROR(${dato('E')},"")`],
     ['Pedidos adicionales al objetivo', `=IFERROR(${dato('F')},"")`],
     ['Cumplió suscripciones (100%)', `=IFERROR(${dato('G')},"")`],
-    ['Cumplió patentamientos (100%)', `=IFERROR(${dato('H')},"")`],
+    ['Condición 2C', `=IFERROR(IF(ISNUMBER(SEARCH("pedidos",${dato('H')})),${dato('H')},` +
+      `"100% patentamientos: "&${dato('H')}),"")`],
     ['Generado', `=IFERROR(${dato('V')},"")`],
   ]);
   per.getRange('A4:A11').setFontWeight('bold');
@@ -2521,7 +2544,8 @@ function escribirInforme(inf, d) {
       'Precio público c/IVA del modelo pedido', imp('L')],
     ['2B Pedidos adicionales al objetivo', `=IFERROR(${dato('F')}&" pedido(s) × "&TEXT(${dato('J')},"0.00%"),"")`,
       'Precio CE s/IVA de NC1', imp('M')],
-    ['2C Extra bonus pedidos', `=IFERROR("100% patentamientos ("&${dato('H')}&")","")`,
+    ['2C Extra bonus pedidos', `=IFERROR(IF(ISNUMBER(SEARCH("pedidos",${dato('H')})),${dato('H')},` +
+      `"100% patentamientos ("&${dato('H')}&")"),"")`,
       `=IF(OR(${MESES_2C_MODELO_PEDIDO.map((m) => `$B$2="${m}"`).join(',') || 'FALSE'}),` +
         '"Inc pedido del modelo pedido × CE s/IVA del modelo pedido",' +
         '"Inc pedido del modelo pedido × CE s/IVA del modelo base de la familia (Cronos NC1, Titano DT1...)")', imp('N')],

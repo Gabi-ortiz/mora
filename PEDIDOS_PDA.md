@@ -427,7 +427,9 @@ acto", que se sigue haciendo sola al agregar un acto). Pide:
 1. Período (mes de cierre; sugiere el mes anterior).
 2. Mails (separados por coma; se recuerdan para la próxima vez).
 3. ¿Se cumplió el 100% de suscripciones? / ¿Y de patentamientos? (este
-   archivo no los mide).
+   archivo no los mide). Desde noviembre 2026 (`MESES_2C_80_PEDIDOS`) no
+   pregunta patentamientos: el 2C se paga si los netos llegan al 80% del
+   objetivo de pedidos.
 
 Crea un Google Sheet nuevo "Incentivos pedidos FIAT - MES AA" en la
 subcarpeta **"Informes de incentivos"** de la carpeta de este archivo, lo
@@ -659,3 +661,10 @@ Fiat (OWBSO040 del 22/10):
   (DICIEMBRE 26, filas 118-144; Mobi 4%). Prec CC s/IVA con fórmula (÷1,21;
   utilitarios ÷1,105), se completa al cargar Prec CC c/IVA. 2C sobre el modelo
   pedido y B90 de 18002 a 18115, igual que octubre y noviembre.
+- (10/12) Precio público c/IVA de diciembre (OWBSO040 del 10/12, localidad CO)
+  cargado en PRECIOS E118:E144; los 27 códigos siguen iguales.
+- (10/12) Condición del 2C en noviembre y diciembre 2026: 80% del objetivo de
+  pedidos (redondeado hacia arriba: nov 47 de 58, dic 43 de 53) en lugar del
+  100% de patentamientos, que ya no se pregunta en esos meses. En el informe la
+  columna "Patentamientos" pasa a "Condición 2C" (los meses anteriores
+  conservan su Sí/No).
