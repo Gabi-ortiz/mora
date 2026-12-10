@@ -1919,18 +1919,19 @@ const CARPETA_INFORMES = 'Informes de incentivos';
 const MARGEN_COMISIONAL = 0.14;
 const ADELANTO_MARGEN = 0.6;
 // Cronos 90/10 (B90) sin 2C: grupos desde / hasta según la señal de cada mes (sin mes = valor por defecto).
-// Septiembre 2026 (señal 1599): desde 18002, sin tope. Octubre 2026 (señal 1606) y noviembre 2026 (señal
-// 1616): 18002 a 18115 inclusive.
+// Septiembre 2026 (señal 1599): desde 18002, sin tope. Octubre 2026 (señal 1606), noviembre 2026 (señal
+// 1616) y diciembre 2026 (señal 1625): 18002 a 18115 inclusive.
 const RANGO_B90 = {
   '': [18002, Infinity],
   'OCTUBRE 26': [18002, 18115],
   'NOVIEMBRE 26': [18002, 18115],
+  'DICIEMBRE 26': [18002, 18115],
 };
 const FAMILIAS_IVA_REDUCIDO = ['FIORINO', 'STRADA', 'TORO', 'TITANO'];
 // Meses en que Fiat liquida el 2C sobre el precio CE s/IVA del propio modelo pedido (no del modelo base
-// de la familia). Octubre 2026 (señal 1606) y noviembre 2026 (señal 1616): "por el modelo solicitado en cada
-// pedido aceptado".
-const MESES_2C_MODELO_PEDIDO = ['OCTUBRE 26', 'NOVIEMBRE 26'];
+// de la familia). Octubre 2026 (señal 1606), noviembre 2026 (señal 1616) y diciembre 2026 (señal 1625): "por el
+// modelo solicitado en cada pedido aceptado".
+const MESES_2C_MODELO_PEDIDO = ['OCTUBRE 26', 'NOVIEMBRE 26', 'DICIEMBRE 26'];
 // Modelo de ahorro de referencia de cada familia: el 2C se paga a su precio CE sin IVA.
 // Verificado con la liquidación de Fiat de septiembre 2026 (Cronos, Titano, Toro, Fiorino) y con el
 // archivo de agosto (Strada, Fastback, Pulse, Argo). Si la familia no está, se usa el modelo de ahorro.

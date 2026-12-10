@@ -655,3 +655,7 @@ Fiat (OWBSO040 del 22/10):
   columna Familia indica cuántos son con cola ("600 · 1 con cola", "· 1 con
   cola en proy.") y el TOTAL dice "incluye N con cola". Cantidades de
   ADJUDICADOS con formato 0 (Clientes aparecía como "$ 19").
+- (10/12) Señal 1625 (diciembre 2026): % de cada modelo cargado en PRECIOS
+  (DICIEMBRE 26, filas 118-144; Mobi 4%). Prec CC s/IVA con fórmula (÷1,21;
+  utilitarios ÷1,105), se completa al cargar Prec CC c/IVA. 2C sobre el modelo
+  pedido y B90 de 18002 a 18115, igual que octubre y noviembre.
