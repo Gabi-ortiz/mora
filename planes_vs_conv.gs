@@ -16,6 +16,11 @@ const FILAS_COTIZADOR = 80; // filas de CONV VS PLAN que se leen
 // Celdas que no están en la columna B y también se guardan: etiqueta -> celda.
 const EXTRAS = { '% DESCUENTO': 'C17' };
 
+/** Menú OPERACIONES > Sacar foto (alternativa al botón, que falla con varias cuentas de Google abiertas). */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('OPERACIONES').addItem('Sacar foto', 'sacarFoto').addToUi();
+}
+
 function sacarFoto() {
   const ss = SpreadsheetApp.getActive();
   const cot = ss.getSheetByName(HOJA_COTIZADOR) || ss.getSheetByName(HOJA_COTIZADOR.trim());
