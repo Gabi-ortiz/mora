@@ -1,7 +1,7 @@
 /**
  * Archivo "planes vs conv": botón SACAR FOTO en la hoja CONV VS PLAN.
  *
- * Guarda en la hoja FOTOS una fila con todos los datos de la cotización (cada etiqueta de la
+ * Guarda en la hoja OPERACIONES una fila con todos los datos de la cotización (cada etiqueta de la
  * columna A con su valor de la columna B), más la fecha y el usuario que la sacó.
  * Si en CONV VS PLAN se agrega una fila nueva con etiqueta, la próxima foto le suma una columna.
  *
@@ -11,7 +11,7 @@
  */
 
 const HOJA_COTIZADOR = 'CONV VS PLAN ';
-const HOJA_FOTOS = 'FOTOS';
+const HOJA_FOTOS = 'OPERACIONES';
 const FILAS_COTIZADOR = 80; // filas de CONV VS PLAN que se leen
 // Celdas que no están en la columna B y también se guardan: etiqueta -> celda.
 const EXTRAS = { '% DESCUENTO': 'C17' };
