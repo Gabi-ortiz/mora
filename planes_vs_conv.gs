@@ -137,6 +137,9 @@ function armarEncabezado(ops, cols) {
   const n = cols.length;
   // Sin columnas fijas mientras se combinan las celdas (no se puede combinar entre fijas y móviles).
   ops.setFrozenColumns(0);
+  // Primero los títulos: si algo falla después, las operaciones no quedan sin encabezado.
+  ops.getRange(2, 1, 1, n).setValues([cols.map((c) => c.titulo)]).setFontWeight('bold').setFontSize(9)
+    .setWrap(true).setHorizontalAlignment('center').setVerticalAlignment('middle');
   ops.getRange(1, 1, 1, n).setValues([cols.map(() => '')]);
   let desde = 0;
   for (let i = 1; i <= n; i++) {
@@ -150,8 +153,6 @@ function armarEncabezado(ops, cols) {
     ops.getRange(2, desde + 1, 1, i - desde).setBackground(s.claro);
     desde = i;
   }
-  ops.getRange(2, 1, 1, n).setValues([cols.map((c) => c.titulo)]).setFontWeight('bold').setFontSize(9)
-    .setWrap(true).setHorizontalAlignment('center').setVerticalAlignment('middle');
   ops.getRange(1, 1, 2, n).setBorder(true, true, true, true, true, true, '#999999',
     SpreadsheetApp.BorderStyle.SOLID);
   ops.setRowHeight(1, 28);
