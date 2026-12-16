@@ -135,6 +135,8 @@ function sacarFoto() {
 /** Fila 1: sector combinado (color fuerte). Fila 2: títulos (color claro). */
 function armarEncabezado(ops, cols) {
   const n = cols.length;
+  // Sin columnas fijas mientras se combinan las celdas (no se puede combinar entre fijas y móviles).
+  ops.setFrozenColumns(0);
   ops.getRange(1, 1, 1, n).setValues([cols.map(() => '')]);
   let desde = 0;
   for (let i = 1; i <= n; i++) {
