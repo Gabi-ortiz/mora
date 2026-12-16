@@ -8,7 +8,7 @@
  * OPERACIONES: fila 1 = sector (celda combinada de color), fila 2 = títulos (mismo color, claro),
  * desde la fila 3 una operación por fila. Los sectores se detectan por la etiqueta con la que empieza
  * cada parte del cotizador (SECCIONES). Si una etiqueta se repite en otro sector, el título lleva el
- * sector entre paréntesis.
+ * sector entre paréntesis. Lo que está arriba de MODELO (CLIENTE) va junto a FECHA y USUARIO.
  *
  * Instalación: Extensiones > Apps Script, pegar este código y guardar. En CONV VS PLAN:
  * Insertar > Dibujo, hacer un botón "SACAR FOTO", ubicarlo arriba y en sus tres puntitos
@@ -26,10 +26,12 @@ const SECCIONES = [
   { nombre: 'PEDIDO PLAN', inicio: 'UNIDAD A PEDIR', oscuro: '#b45f06', claro: '#fce5cd' },
   { nombre: 'RECOMPRA', inicio: 'RECOMPRA', oscuro: '#741b47', claro: '#ead1dc' },
 ];
-const SECCION_FIJA = { nombre: '', oscuro: '#434343', claro: '#d9d9d9' }; // FECHA y USUARIO
+// FECHA, USUARIO y lo que está arriba del primer sector del cotizador (CLIENTE).
+const SECCION_FIJA = { nombre: '', oscuro: '#434343', claro: '#d9d9d9' };
 const SECCION_OTROS = { nombre: 'OTROS', oscuro: '#666666', claro: '#efefef' }; // columnas que ya no están
 // Celdas que no están en la columna B y también se guardan, al lado de otro concepto.
-const EXTRAS = [{ titulo: '% DESCUENTO', celda: 'C17', despuesDe: 'PRECIO CON DESCUENTO' }];
+// La celda se busca en la misma fila que "despuesDe" (así no importa si se agregan filas arriba).
+const EXTRAS = [{ titulo: '% DESCUENTO', columna: 3, despuesDe: 'PRECIO CON DESCUENTO' }];
 const FIJAS = ['FECHA', 'USUARIO'];
 
 /** Menú OPERACIONES > Sacar foto (alternativa al botón, que falla con varias cuentas de Google abiertas). */
@@ -45,7 +47,7 @@ function leerCotizador(cot) {
   const datos = rango.getValues();
   const formatos = rango.getNumberFormats();
   const campos = [];
-  let seccion = SECCIONES[0];
+  let seccion = SECCION_FIJA; // hasta la fila MODELO (ej. CLIENTE) va con FECHA y USUARIO
   datos.forEach(([etiqueta, valor], i) => {
     const e = normalizar(etiqueta);
     if (!e) return;
@@ -53,11 +55,12 @@ function leerCotizador(cot) {
     if (s) seccion = s;
     if (campos.some((c) => c.etiqueta === e && c.seccion === seccion)) return; // repetida en el mismo sector
     const titulo = campos.some((c) => c.titulo === e) ? `${e} (${seccion.nombre})` : e;
-    campos.push({ etiqueta: e, titulo, seccion, valor, formato: formatos[i][1] });
+    campos.push({ etiqueta: e, titulo, seccion, valor, formato: formatos[i][1], fila: i + 1 });
   });
   EXTRAS.forEach((x) => {
-    const celda = cot.getRange(x.celda);
     const i = campos.findIndex((c) => c.etiqueta === x.despuesDe);
+    if (i < 0) return; // no está la fila de referencia
+    const celda = cot.getRange(campos[i].fila, x.columna);
     const campo = { etiqueta: x.titulo, titulo: x.titulo, seccion: i >= 0 ? campos[i].seccion : SECCIONES[0],
       valor: celda.getValue(), formato: celda.getNumberFormat() };
     campos.splice(i >= 0 ? i + 1 : campos.length, 0, campo);
@@ -154,6 +157,7 @@ function armarEncabezado(ops, cols) {
   ops.setColumnWidths(1, n, 120);
   ops.setColumnWidth(2, 190);
   ops.setFrozenRows(2);
-  ops.setFrozenColumns(2);
+  // Quedan fijas FECHA, USUARIO y CLIENTE (las columnas grises del principio).
+  ops.setFrozenColumns(Math.max(1, cols.findIndex((c) => c.seccion !== SECCION_FIJA)));
   if (ops.getLastRow() > 2) ops.getRange(3, 1, ops.getLastRow() - 2, n).setHorizontalAlignment('center');
 }
